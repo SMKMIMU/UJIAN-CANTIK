@@ -298,6 +298,19 @@ $("kategori").onchange = function(){
   var lv = this.value;
   CLASSES.forEach(function(c){ if(c.level === lv) k.add(new Option(c.name, c.name)); });
 };
+// ===== CATATAN KE GOOGLE SHEETS =====
+// Tempel URL Web App dari Google Apps Script di sini (lihat panduan). Kosong = tidak mencatat.
+var LOG_URL = "https://script.google.com/macros/s/AKfycbyd3h-o-qdEvyRxInBH35l87bWvL7aUiesr5vPFyYnNq7LBpC3GjBBP4HjTvcfw1ULR/exec";
+function catat(aksi, ket){
+  if(!LOG_URL) return;
+  try{
+    fetch(LOG_URL, { method: "POST", mode: "no-cors", headers: { "Content-Type": "text/plain" },
+      body: JSON.stringify({ nama: student.nama || "", kelas: student.kelas || "",
+        mapel: (typeof cur !== "undefined" && cur) ? cur.title : "", aksi: aksi,
+        pelanggaran: (typeof violations !== "undefined") ? violations : 0, ket: ket || "" }) });
+  }catch(e){}
+}
+
 $("masuk").onclick = function(){
   var nama = $("nama").value.replace(/\s+/g, " ").trim(), kelas = $("kelas").value;
   if(nama.length < 3 || !$("kategori").value || !kelas){
@@ -309,6 +322,7 @@ $("masuk").onclick = function(){
   student.kelas = kelas;
   CLASSES.forEach(function(c){ if(c.name === kelas) curClass = c; });
   saveLogin();
+  catat("Login");
   openClass();
 };
 
@@ -610,6 +624,7 @@ function sambutan(){
 
 $("go").onclick = function(){
   if(!cur) return;
+  catat("Mulai ujian");
   if(cur.entry && entryState(cur.entry) !== "open"){
     alert("Ujian ini belum dibuka atau sudah ditutup.");
     cur = null;
@@ -655,6 +670,7 @@ function showEnd(title, msg){
 function finishExam(){
   if(finished || submitted) return;
   finished = true;
+  catat("Waktu habis");
   showEnd("Waktu habis", "Waktu ujian telah selesai. Jika kamu sudah menekan Kirim, jawabanmu sudah tersimpan. Kamu boleh menutup halaman ini.");
 }
 // Catat kapan bingkai form memuat halaman (mis. saat menekan Kirim)
@@ -669,6 +685,7 @@ $("done").onclick = function(){
   setTimeout(function(){ paused = false; }, 500);
   if(!ok) return;
   submitted = true;
+  catat("Selesai");
   showEnd("Ujian selesai", "Terima kasih. Kamu boleh menutup halaman ini.");
 };
 
@@ -688,6 +705,7 @@ function doViolation(){
   $("count").textContent = violations;
   $("count2").textContent = violations;
   $("why").textContent = pendingReason;
+  catat("Pelanggaran", pendingReason);
   loadForm();                         // reset langsung
   $("warn").style.display = "flex";
 }
